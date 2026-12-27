@@ -22,7 +22,7 @@ jobs:
           set -e
           mkdir -p src/e obj dex out
 
-          cat << 'EOF' > AndroidManifest.xml
+          cat << 'MANIFEST_END' > AndroidManifest.xml
           <manifest xmlns:android="NS_PLACEHOLDER" package="com.example.emuiinstaller">
             <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="23" />
             <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
@@ -41,14 +41,17 @@ jobs:
               <receiver android:name="e.Result" android:exported="false" />
             </application>
           </manifest>
-          EOF
+          MANIFEST_END
           NS="$(printf '%s%s%s%s%s' 'http' '://' 'schemas.' 'android.com' '/apk/res/android')"
           sed -i "s|NS_PLACEHOLDER|$NS|" AndroidManifest.xml
 
-          cat << 'EOF' > src/e/Result.java
+          cat << 'RESULT_END' > src/e/Result.java
           package e;
-          import android.content.*;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
           import android.content.pm.PackageInstaller;
+
           public class Result extends BroadcastReceiver {
             public static final String ACTION = "com.example.emuiinstaller.DONE";
             public void onReceive(Context ctx, Intent i) {
@@ -68,24 +71,51 @@ jobs:
               ctx.sendBroadcast(out);
             }
           }
-          EOF
+          RESULT_END
 
-          cat << 'EOF' > src/e/Main.java
+          cat << 'MAIN_END' > src/e/Main.java
           package e;
-          import android.app.*;
-          import android.content.*;
-          import android.content.pm.*;
+          import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.DialogInterface;
+          import android.content.Intent;
+          import android.content.IntentFilter;
+          import android.content.pm.PackageInfo;
+          import android.content.pm.PackageInstaller;
+          import android.content.pm.PackageManager;
           import android.content.res.ColorStateList;
           import android.database.Cursor;
-          import android.graphics.*;
-          import android.graphics.drawable.*;
+          import android.graphics.Canvas;
+          import android.graphics.Paint;
+          import android.graphics.Path;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.Drawable;
+          import android.graphics.drawable.GradientDrawable;
+          import android.graphics.drawable.StateListDrawable;
           import android.net.Uri;
-          import android.os.*;
+          import android.os.Bundle;
+          import android.os.Environment;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.os.SystemClock;
           import android.provider.OpenableColumns;
           import android.util.TypedValue;
-          import android.view.*;
-          import android.widget.*;
-          import java.io.*;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.widget.Button;
+          import android.widget.FrameLayout;
+          import android.widget.ImageView;
+          import android.widget.LinearLayout;
+          import android.widget.ProgressBar;
+          import android.widget.TextView;
+          import java.io.File;
+          import java.io.FileInputStream;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.io.OutputStream;
 
           public class Main extends Activity {
             private ImageView hIcon;
@@ -198,36 +228,3 @@ jobs:
                     p.setStyle(Paint.Style.STROKE);
                     p.setStrokeWidth(dp(8));
                     p.setStrokeCap(Paint.Cap.SQUARE);
-                    Path pt = new Path();
-                    pt.moveTo(cx - dp(28), cy + dp(2));
-                    pt.lineTo(cx - dp(8), cy + dp(22));
-                    pt.lineTo(cx + dp(30), cy - dp(20));
-                    c.drawPath(pt, p);
-                  } else {
-                    p.setStyle(Paint.Style.FILL);
-                    c.drawRect(cx - dp(8), dp(4), cx + dp(8), dp(36), p);
-                    Path pt = new Path();
-                    pt.moveTo(cx - dp(26), dp(34));
-                    pt.lineTo(cx + dp(26), dp(34));
-                    pt.lineTo(cx, dp(62));
-                    pt.close();
-                    c.drawPath(pt, p);
-                    c.drawRect(cx - dp(26), dp(68), cx + dp(26), dp(74), p);
-                  }
-                }
-              };
-            }
-
-            private LinearLayout centerBox(int topDp) {
-              body.removeAllViews();
-              LinearLayout box = new LinearLayout(this);
-              box.setOrientation(LinearLayout.VERTICAL);
-              box.setGravity(Gravity.CENTER_HORIZONTAL);
-              box.setPadding(dp(24), dp(topDp), dp(24), dp(24));
-              body.addView(box, new FrameLayout.LayoutParams(-1, -1));
-              return box;
-            }
-
-            private void addLabel(LinearLayout box, String s) {
-              TextView tv = new TextView(this);
-              tv.setText(s);
