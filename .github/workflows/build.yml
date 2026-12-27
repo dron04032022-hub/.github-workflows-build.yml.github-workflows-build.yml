@@ -51,7 +51,6 @@ jobs:
           import android.net.Uri;
           import android.os.*;
           import android.provider.OpenableColumns;
-          import android.widget.Toast;
           import java.io.*;
           import java.util.List;
 
@@ -84,7 +83,6 @@ jobs:
                 finish();
                 return;
               }
-              toast(u.toString());
               new Thread(() -> {
                 if (cached != null) {
                   try (InputStream in = getContentResolver().openInputStream(u);
@@ -94,7 +92,7 @@ jobs:
                     while (in != null && (n = in.read(buf)) != -1) out.write(buf, 0, n);
                     out.flush();
                     openFile(cached);
-                  } catch (Exception e) { toast("Err: " + e.getMessage()); }
+                  } catch (Exception ignored) {}
                 }
                 finish();
               }).start();
@@ -103,6 +101,23 @@ jobs:
               if ("file".equals(u.getScheme()) && u.getPath() != null) return new File(u.getPath());
               if (data != null) { File f = new File(data); if (f.isFile() && f.canRead()) return f; }
               File ext = Environment.getExternalStorageDirectory();
+              String raw = Uri.decode(u.getPath() != null ? u.getPath() : "");
+              if (!raw.isEmpty()) {
+                int sIdx = raw.indexOf("/storage/");
+                if (sIdx >= 0) {
+                  File f = new File(raw.substring(sIdx));
+                  if (f.isFile() && f.canRead()) return f;
+                }
+                String[] prefixes = {"/files/", "/external_files/", "/external/", "/root/"};
+                for (String p : prefixes) {
+                  int idx = raw.indexOf(p);
+                  if (idx >= 0) {
+                    String tail = raw.substring(idx + p.length());
+                    File f = tail.startsWith("storage/") ? new File("/" + tail) : new File(ext, tail);
+                    if (f.isFile() && f.canRead()) return f;
+                  }
+                }
+              }
               File[] roots = {
                 new File(ext, "Download"),
                 new File(ext, "Android/data/org.thunderdog.challegram/files/documents"),
@@ -144,10 +159,7 @@ jobs:
                   break;
                 }
               }
-              try { startActivity(i); } catch (Exception e) { toast("Open: " + e.getMessage()); }
-            }
-            private void toast(String s) {
-              new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(getApplicationContext(), s, Toast.LENGTH_LONG).show());
+              try { startActivity(i); } catch (Exception ignored) {}
             }
           }
           EOF
