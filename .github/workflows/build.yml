@@ -25,6 +25,7 @@ jobs:
           <manifest xmlns:android="NS_PLACEHOLDER" package="com.example.instantapk">
             <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="23" />
             <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+            <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
             <application android:allowBackup="false" android:label="InstantApk">
               <activity android:name="p.A" android:excludeFromRecents="true" android:exported="true" android:noHistory="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
                 <intent-filter>
@@ -78,7 +79,7 @@ jobs:
               if (f != null) { openFile(f); finish(); return; }
               File cacheDir = getExternalCacheDir();
               File cached = cacheDir != null ? new File(cacheDir, Integer.toHexString(u.toString().hashCode()) + ".apk") : null;
-              if (cached != null && cached.isFile() && cached.length() > 0 && (size <= 0 || cached.length() == size)) {
+              if (cached != null && cached.exists() && cached.length() > 0 && (size <= 0 || cached.length() == size)) {
                 openFile(cached);
                 finish();
                 return;
@@ -97,36 +98,52 @@ jobs:
                 finish();
               }).start();
             }
+            private boolean usable(File f) {
+              return f != null && f.exists() && f.isFile() && f.length() > 0;
+            }
             private File findLocal(Uri u, String data, String name, long size) {
               if ("file".equals(u.getScheme()) && u.getPath() != null) return new File(u.getPath());
-              if (data != null) { File f = new File(data); if (f.isFile() && f.canRead()) return f; }
-              File ext = Environment.getExternalStorageDirectory();
+              if (data != null) { File f = new File(data); if (usable(f)) return f; }
+              String[] bases = {
+                Environment.getExternalStorageDirectory().getAbsolutePath(),
+                "/storage/emulated/0",
+                "/sdcard"
+              };
               String raw = Uri.decode(u.getPath() != null ? u.getPath() : "");
               if (!raw.isEmpty()) {
                 int sIdx = raw.indexOf("/storage/");
                 if (sIdx >= 0) {
                   File f = new File(raw.substring(sIdx));
-                  if (f.isFile() && f.canRead()) return f;
+                  if (usable(f)) return f;
                 }
                 String[] prefixes = {"/files/", "/external_files/", "/external/", "/root/"};
                 for (String p : prefixes) {
                   int idx = raw.indexOf(p);
                   if (idx >= 0) {
                     String tail = raw.substring(idx + p.length());
-                    File f = tail.startsWith("storage/") ? new File("/" + tail) : new File(ext, tail);
-                    if (f.isFile() && f.canRead()) return f;
+                    if (tail.startsWith("storage/")) {
+                      File f = new File("/" + tail);
+                      if (usable(f)) return f;
+                    }
+                    for (String base : bases) {
+                      File f = new File(base, tail);
+                      if (usable(f)) return f;
+                    }
                   }
                 }
               }
-              File[] roots = {
-                new File(ext, "Download"),
-                new File(ext, "Android/data/org.thunderdog.challegram/files/documents"),
-                new File(ext, "Android/data/org.thunderdog.challegram/files"),
-                new File(ext, "Telegram/Telegram Documents")
-              };
-              for (File r : roots) {
-                File hit = scan(r, name, size, 3);
-                if (hit != null) return hit;
+              for (String base : bases) {
+                File ext = new File(base);
+                File[] roots = {
+                  new File(ext, "Download"),
+                  new File(ext, "Android/data/org.thunderdog.challegram/files/documents"),
+                  new File(ext, "Android/data/org.thunderdog.challegram/files"),
+                  new File(ext, "Telegram/Telegram Documents")
+                };
+                for (File r : roots) {
+                  File hit = scan(r, name, size, 3);
+                  if (hit != null) return hit;
+                }
               }
               return null;
             }
@@ -134,12 +151,12 @@ jobs:
               if (d == null || depth < 0 || !d.isDirectory()) return null;
               if (name != null) {
                 File f = new File(d, name);
-                if (f.isFile() && f.canRead() && (size <= 0 || f.length() == size)) return f;
+                if (usable(f) && (size <= 0 || f.length() == size)) return f;
               }
               File[] ls = d.listFiles();
               if (ls == null) return null;
               for (File f : ls) {
-                if (f.isFile() && size > 100000L && f.length() == size && f.canRead()) return f;
+                if (usable(f) && size > 100000L && f.length() == size) return f;
               }
               for (File f : ls) {
                 if (f.isDirectory()) { File h = scan(f, name, size, depth - 1); if (h != null) return h; }
