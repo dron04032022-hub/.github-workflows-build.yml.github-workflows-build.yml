@@ -228,7 +228,6 @@ jobs:
               body.addView(box, new FrameLayout.LayoutParams(-1, -1));
               return box;
             }
-
             private TextView caption(String text) {
               TextView tv = new TextView(this);
               tv.setText(text);
