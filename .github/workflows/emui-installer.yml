@@ -1,211 +1,45 @@
+```yaml
 name: Build EmuiInstaller
 
 on:
   workflow_dispatch:
   push:
     paths:
+      - 'emui/**'
       - '.github/workflows/emui-installer.yml'
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Build EmuiInstaller APK
         shell: bash
         run: |
           set -e
           mkdir -p src/e obj dex out
-
-          cat << 'XML_END' > AndroidManifest.xml
-          <manifest xmlns:android="NS_VAL" package="com.example.emuiinstaller">
-            <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="23" />
-            <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-            <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
-            <application android:allowBackup="false" android:label="EmuiInstaller">
-              <activity android:name="e.Main" android:exported="true" android:launchMode="singleTop" android:theme="@android:style/Theme.Material.Light.NoActionBar">
-                <intent-filter>
-                  <action android:name="android.intent.action.VIEW" />
-                  <action android:name="android.intent.action.INSTALL_PACKAGE" />
-                  <category android:name="android.intent.category.DEFAULT" />
-                  <data android:scheme="content" />
-                  <data android:scheme="file" />
-                  <data android:mimeType="application/vnd.android.package-archive" />
-                </intent-filter>
-              </activity>
-              <receiver android:name="e.Result" android:exported="false" />
-            </application>
-          </manifest>
-          XML_END
+          cp emui/Main.java src/e/Main.java
           NS="$(printf '%s%s%s%s%s' 'http' '://' 'schemas.' 'android.com' '/apk/res/android')"
-          sed -i "s|NS_VAL|$NS|" AndroidManifest.xml
-
-          cat << 'RES_END' > src/e/Result.java
-          package e;
-          import android.content.*;
-          import android.content.pm.PackageInstaller;
-          public class Result extends BroadcastReceiver {
-            public static final String ACT = "com.example.emuiinstaller.DONE";
-            public void onReceive(Context c, Intent i) {
-              int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999);
-              if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                Intent u = i.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (u != null) { u.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); try { c.startActivity(u); } catch (Exception ignored) {} }
-                return;
-              }
-              Intent o = new Intent(ACT).setPackage(c.getPackageName());
-              o.putExtra("st", st).putExtra("msg", i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
-              c.sendBroadcast(o);
-            }
-          }
-          RES_END
-
-          cat << 'MAIN_END' > src/e/Main.java
-          package e;
-          import android.app.*;
-          import android.content.*;
-          import android.content.pm.*;
-          import android.content.res.ColorStateList;
-          import android.database.Cursor;
-          import android.graphics.*;
-          import android.graphics.drawable.*;
-          import android.net.Uri;
-          import android.os.*;
-          import android.provider.OpenableColumns;
-          import android.util.TypedValue;
-          import android.view.*;
-          import android.widget.*;
-          import java.io.*;
-
-          public class Main extends Activity {
-            ImageView hIcon;
-            TextView hTitle;
-            FrameLayout body;
-            LinearLayout footer;
-            ProgressBar bar;
-            File apk;
-            String pkg, label;
-            Drawable icon;
-            volatile boolean cancelled;
-            int sid = -1;
-            Handler ui = new Handler(Looper.getMainLooper());
-
-            BroadcastReceiver rx = new BroadcastReceiver() {
-              public void onReceive(Context c, Intent i) {
-                int st = i.getIntExtra("st", -999);
-                if (st == PackageInstaller.STATUS_SUCCESS) showDone(true, null);
-                else if (st == PackageInstaller.STATUS_FAILURE_ABORTED) finish();
-                else showDone(false, i.getStringExtra("msg"));
-              }
-            };
-
-            protected void onCreate(Bundle b) {
-              super.onCreate(b);
-              getWindow().setStatusBarColor(0xFFEDEDED);
-              getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-              LinearLayout root = new LinearLayout(this);
-              root.setOrientation(LinearLayout.VERTICAL);
-              root.setBackgroundColor(0xFFFFFFFF);
-              LinearLayout hdr = new LinearLayout(this);
-              hdr.setGravity(Gravity.CENTER_VERTICAL);
-              hdr.setBackgroundColor(0xFFF5F5F5);
-              hdr.setPadding(dp(14), dp(10), dp(14), dp(10));
-              hIcon = new ImageView(this);
-              hdr.addView(hIcon, new LinearLayout.LayoutParams(dp(28), dp(28)));
-              hTitle = new TextView(this);
-              hTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-              hTitle.setTextColor(0xFF212121);
-              hTitle.setSingleLine(true);
-              LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
-              tp.leftMargin = dp(12);
-              hdr.addView(hTitle, tp);
-              root.addView(hdr, new LinearLayout.LayoutParams(-1, dp(52)));
-              View line = new View(this);
-              line.setBackgroundColor(0xFFDCDCDC);
-              root.addView(line, new LinearLayout.LayoutParams(-1, dp(1)));
-              body = new FrameLayout(this);
-              root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1f));
-              footer = new LinearLayout(this);
-              footer.setGravity(Gravity.CENTER_VERTICAL);
-              footer.setBackgroundColor(0xFFF7F7F7);
-              footer.setPadding(dp(12), dp(10), dp(12), dp(10));
-              root.addView(footer, new LinearLayout.LayoutParams(-1, dp(64)));
-              setContentView(root);
-              registerReceiver(rx, new IntentFilter(Result.ACT));
-              handle(getIntent());
-            }
-
-            protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handle(i); }
-            protected void onDestroy() { cancelled = true; try { unregisterReceiver(rx); } catch (Exception ignored) {} super.onDestroy(); }
-            int dp(int v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
-
-            Button btn(String t) {
-              GradientDrawable n = new GradientDrawable();
-              n.setColor(0xFFEAEAEA); n.setCornerRadius(dp(4)); n.setStroke(dp(1), 0xFFD2D2D2);
-              GradientDrawable p = new GradientDrawable();
-              p.setColor(0xFFDADADA); p.setCornerRadius(dp(4)); p.setStroke(dp(1), 0xFFC0C0C0);
-              StateListDrawable s = new StateListDrawable();
-              s.addState(new int[]{android.R.attr.state_pressed}, p);
-              s.addState(new int[]{}, n);
-              Button b = new Button(this);
-              b.setText(t); b.setAllCaps(true); b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-              b.setTypeface(Typeface.DEFAULT, Typeface.BOLD); b.setTextColor(0xFF0B57D0);
-              b.setBackground(s); b.setStateListAnimator(null);
-              return b;
-            }
-
-            View glyph(final boolean check) {
-              return new View(this) {
-                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-                protected void onDraw(Canvas c) {
-                  float cx = getWidth() / 2f, cy = getHeight() / 2f;
-                  p.setColor(0xFFBDBDBD);
-                  if (check) {
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(8)); p.setStrokeCap(Paint.Cap.SQUARE);
-                    Path pt = new Path();
-                    pt.moveTo(cx - dp(28), cy + dp(2)); pt.lineTo(cx - dp(8), cy + dp(22)); pt.lineTo(cx + dp(30), cy - dp(20));
-                    c.drawPath(pt, p);
-                  } else {
-                    p.setStyle(Paint.Style.FILL);
-                    c.drawRect(cx - dp(8), dp(4), cx + dp(8), dp(36), p);
-                    Path pt = new Path();
-                    pt.moveTo(cx - dp(26), dp(34)); pt.lineTo(cx + dp(26), dp(34)); pt.lineTo(cx, dp(62)); pt.close();
-                    c.drawPath(pt, p);
-                    c.drawRect(cx - dp(26), dp(68), cx + dp(26), dp(74), p);
-                  }
-                }
-              };
-            }
-
-            LinearLayout box(int topDp) {
-              body.removeAllViews();
-              LinearLayout b = new LinearLayout(this);
-              b.setOrientation(LinearLayout.VERTICAL);
-              b.setGravity(Gravity.CENTER_HORIZONTAL);
-              b.setPadding(dp(24), dp(topDp), dp(24), dp(24));
-              body.addView(b, new FrameLayout.LayoutParams(-1, -1));
-              return b;
-            }
-
-            void putMsg(LinearLayout b, String s) {
-              TextView tv = new TextView(this);
-              tv.setText(s); tv.setGravity(Gravity.CENTER_HORIZONTAL);
-              tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16); tv.setTextColor(0xFF212121);
-              LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-              lp.topMargin = dp(12);
-              b.addView(tv, lp);
-            }
-
-            void showWaiting() {
-              hIcon.setImageResource(android.R.drawable.stat_sys_download);
-              hIcon.setColorFilter(0xFF1976D2);
-              hTitle.setText("Неизвестное приложение");
-              LinearLayout b = box(140);
-              b.addView(glyph(false), new LinearLayout.LayoutParams(dp(80), dp(80)));
-              LinearLayout segs = new LinearLayout(this);
-              LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(230), dp(6));
+          printf '<manifest xmlns:android="%s" package="com.example.emuiinstaller"><uses-sdk android:minSdkVersion="24" android:targetSdkVersion="23"/><uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/><application android:allowBackup="false" android:label="EmuiInstaller"><activity android:name="e.Main" android:exported="true" android:launchMode="singleTop" android:theme="@android:style/Theme.Material.Light.NoActionBar"><intent-filter><action android:name="android.intent.action.VIEW"/><action android:name="android.intent.action.INSTALL_PACKAGE"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="content"/><data android:scheme="file"/><data android:mimeType="application/vnd.android.package-archive"/></intent-filter></activity><receiver android:name="e.Result" android:exported="false"/></application></manifest>\n' "$NS" > AndroidManifest.xml
+          printf 'package e; import android.content.*; import android.content.pm.PackageInstaller; public class Result extends BroadcastReceiver { public static final String ACT = "com.example.emuiinstaller.DONE"; public void onReceive(Context c, Intent i) { int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999); if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) { Intent u = i.getParcelableExtra(Intent.EXTRA_INTENT); if (u != null) { u.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); try { c.startActivity(u); } catch (Exception ignored) {} } return; } Intent o = new Intent(ACT).setPackage(c.getPackageName()); o.putExtra("st", st).putExtra("msg", i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)); c.sendBroadcast(o); } }\n' > src/e/Result.java
+          ANDROID_HOME="/usr/local/lib/android/sdk"
+          SDKM="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
+          printf 'y\n%.0s' {1..50} | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" "platforms;android-24" "build-tools;34.0.0" > /dev/null
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          JAR="$ANDROID_HOME/platforms/android-24/android.jar"
+          javac --release 8 -cp "$JAR" -d obj src/e/*.java
+          "$BT/d8" --lib "$JAR" --min-api 24 --output dex $(find obj -name '*.class')
+          "$BT/aapt" package -f -M AndroidManifest.xml -I "$JAR" -F out/unsigned.apk dex
+          "$BT/zipalign" -f 4 out/unsigned.apk out/aligned.apk
+          keytool -genkeypair -noprompt -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out out/EmuiInstaller.apk out/aligned.apk
+      - name: Upload EmuiInstaller
+        uses: actions/upload-artifact@v4
+        with:
+          name: EmuiInstaller
+          path: out/EmuiInstaller.apk
