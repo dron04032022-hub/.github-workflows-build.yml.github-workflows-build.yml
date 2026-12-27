@@ -192,8 +192,7 @@ jobs:
               return new View(this) {
                 private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
                 protected void onDraw(Canvas c) {
-                  float cx = getWidth() / 2f;
-                  float cy = getHeight() / 2f;
+                  float cx = getWidth() / 2f, cy = getHeight() / 2f;
                   p.setColor(0xFFBDBDBD);
                   if (check) {
                     p.setStyle(Paint.Style.STROKE);
@@ -229,6 +228,6 @@ jobs:
               return box;
             }
 
-            private TextView caption(String text) {
+            private TextView labelView(String txt) {
               TextView tv = new TextView(this);
-              tv.setText(text);
+              tv.setText(txt);
