@@ -1,4 +1,3 @@
-```yaml
 name: Build EmuiInstaller
 
 on:
@@ -22,10 +21,45 @@ jobs:
         run: |
           set -e
           mkdir -p src/e obj dex out
-          cp emui/Main.java src/e/Main.java
+          python3 - << 'PY'
+          from pathlib import Path
+          s = Path("emui/Main.java").read_text(encoding="utf-8")
+          for old, new in [
+              ("byte buf = new byte;", "byte[] buf = new byte[262144];"),
+              ("String bases = {", "String[] bases = {"),
+              ('new String{"/files/"', 'new String[]{"/files/"'),
+              ("File roots = {", "File[] roots = {"),
+              ("File ls = d.listFiles();", "File[] ls = d.listFiles();"),
+          ]:
+              s = s.replace(old, new)
+          Path("src/e/Main.java").write_text(s, encoding="utf-8")
+          PY
           NS="$(printf '%s%s%s%s%s' 'http' '://' 'schemas.' 'android.com' '/apk/res/android')"
           printf '<manifest xmlns:android="%s" package="com.example.emuiinstaller"><uses-sdk android:minSdkVersion="24" android:targetSdkVersion="23"/><uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/><application android:allowBackup="false" android:label="EmuiInstaller"><activity android:name="e.Main" android:exported="true" android:launchMode="singleTop" android:theme="@android:style/Theme.Material.Light.NoActionBar"><intent-filter><action android:name="android.intent.action.VIEW"/><action android:name="android.intent.action.INSTALL_PACKAGE"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="content"/><data android:scheme="file"/><data android:mimeType="application/vnd.android.package-archive"/></intent-filter></activity><receiver android:name="e.Result" android:exported="false"/></application></manifest>\n' "$NS" > AndroidManifest.xml
-          printf 'package e; import android.content.*; import android.content.pm.PackageInstaller; public class Result extends BroadcastReceiver { public static final String ACT = "com.example.emuiinstaller.DONE"; public void onReceive(Context c, Intent i) { int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999); if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) { Intent u = i.getParcelableExtra(Intent.EXTRA_INTENT); if (u != null) { u.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); try { c.startActivity(u); } catch (Exception ignored) {} } return; } Intent o = new Intent(ACT).setPackage(c.getPackageName()); o.putExtra("st", st).putExtra("msg", i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)); c.sendBroadcast(o); } }\n' > src/e/Result.java
+          cat << 'JAVA_EOF' > src/e/Result.java
+          package e;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.PackageInstaller;
+          public class Result extends BroadcastReceiver {
+            public static final String ACT = "com.example.emuiinstaller.DONE";
+            public void onReceive(Context c, Intent i) {
+              int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999);
+              if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent u = i.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (u != null) {
+                  u.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  try { c.startActivity(u); } catch (Exception ignored) {}
+                }
+                return;
+              }
+              Intent o = new Intent(ACT).setPackage(c.getPackageName());
+              o.putExtra("st", st).putExtra("msg", i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+              c.sendBroadcast(o);
+            }
+          }
+          JAVA_EOF
           ANDROID_HOME="/usr/local/lib/android/sdk"
           SDKM="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
           printf 'y\n%.0s' {1..50} | "$SDKM" --licenses > /dev/null 2>&1 || true
