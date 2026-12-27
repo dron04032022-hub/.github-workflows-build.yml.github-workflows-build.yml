@@ -22,8 +22,8 @@ jobs:
           set -e
           mkdir -p src/e obj dex out
 
-          cat << 'MANIFEST_END' > AndroidManifest.xml
-          <manifest xmlns:android="NS_PLACEHOLDER" package="com.example.emuiinstaller">
+          cat << 'XML_END' > AndroidManifest.xml
+          <manifest xmlns:android="NS_VAL" package="com.example.emuiinstaller">
             <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="23" />
             <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
             <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
@@ -41,96 +41,61 @@ jobs:
               <receiver android:name="e.Result" android:exported="false" />
             </application>
           </manifest>
-          MANIFEST_END
+          XML_END
           NS="$(printf '%s%s%s%s%s' 'http' '://' 'schemas.' 'android.com' '/apk/res/android')"
-          sed -i "s|NS_PLACEHOLDER|$NS|" AndroidManifest.xml
+          sed -i "s|NS_VAL|$NS|" AndroidManifest.xml
 
-          cat << 'RESULT_END' > src/e/Result.java
+          cat << 'RES_END' > src/e/Result.java
           package e;
-          import android.content.BroadcastReceiver;
-          import android.content.Context;
-          import android.content.Intent;
+          import android.content.*;
           import android.content.pm.PackageInstaller;
-
           public class Result extends BroadcastReceiver {
-            public static final String ACTION = "com.example.emuiinstaller.DONE";
-            public void onReceive(Context ctx, Intent i) {
+            public static final String ACT = "com.example.emuiinstaller.DONE";
+            public void onReceive(Context c, Intent i) {
               int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999);
               if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                Intent c = i.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (c != null) {
-                  c.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                  try { ctx.startActivity(c); } catch (Exception ignored) {}
-                }
+                Intent u = i.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (u != null) { u.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); try { c.startActivity(u); } catch (Exception ignored) {} }
                 return;
               }
-              Intent out = new Intent(ACTION);
-              out.setPackage(ctx.getPackageName());
-              out.putExtra("st", st);
-              out.putExtra("msg", i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
-              ctx.sendBroadcast(out);
+              Intent o = new Intent(ACT).setPackage(c.getPackageName());
+              o.putExtra("st", st).putExtra("msg", i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+              c.sendBroadcast(o);
             }
           }
-          RESULT_END
+          RES_END
 
           cat << 'MAIN_END' > src/e/Main.java
           package e;
-          import android.app.Activity;
-          import android.app.AlertDialog;
-          import android.app.PendingIntent;
-          import android.content.BroadcastReceiver;
-          import android.content.Context;
-          import android.content.DialogInterface;
-          import android.content.Intent;
-          import android.content.IntentFilter;
-          import android.content.pm.PackageInfo;
-          import android.content.pm.PackageInstaller;
-          import android.content.pm.PackageManager;
+          import android.app.*;
+          import android.content.*;
+          import android.content.pm.*;
           import android.content.res.ColorStateList;
           import android.database.Cursor;
-          import android.graphics.Canvas;
-          import android.graphics.Paint;
-          import android.graphics.Path;
-          import android.graphics.Typeface;
-          import android.graphics.drawable.Drawable;
-          import android.graphics.drawable.GradientDrawable;
-          import android.graphics.drawable.StateListDrawable;
+          import android.graphics.*;
+          import android.graphics.drawable.*;
           import android.net.Uri;
-          import android.os.Bundle;
-          import android.os.Environment;
-          import android.os.Handler;
-          import android.os.Looper;
-          import android.os.SystemClock;
+          import android.os.*;
           import android.provider.OpenableColumns;
           import android.util.TypedValue;
-          import android.view.Gravity;
-          import android.view.View;
-          import android.widget.Button;
-          import android.widget.FrameLayout;
-          import android.widget.ImageView;
-          import android.widget.LinearLayout;
-          import android.widget.ProgressBar;
-          import android.widget.TextView;
-          import java.io.File;
-          import java.io.FileInputStream;
-          import java.io.FileOutputStream;
-          import java.io.InputStream;
-          import java.io.OutputStream;
+          import android.view.*;
+          import android.widget.*;
+          import java.io.*;
 
           public class Main extends Activity {
-            private ImageView hIcon;
-            private TextView hTitle;
-            private FrameLayout body;
-            private LinearLayout footer;
-            private ProgressBar bar;
-            private File apk;
-            private String pkg, label;
-            private Drawable icon;
-            private volatile boolean cancelled;
-            private int sid = -1;
-            private final Handler ui = new Handler(Looper.getMainLooper());
+            ImageView hIcon;
+            TextView hTitle;
+            FrameLayout body;
+            LinearLayout footer;
+            ProgressBar bar;
+            File apk;
+            String pkg, label;
+            Drawable icon;
+            volatile boolean cancelled;
+            int sid = -1;
+            Handler ui = new Handler(Looper.getMainLooper());
 
-            private final BroadcastReceiver rx = new BroadcastReceiver() {
+            BroadcastReceiver rx = new BroadcastReceiver() {
               public void onReceive(Context c, Intent i) {
                 int st = i.getIntExtra("st", -999);
                 if (st == PackageInstaller.STATUS_SUCCESS) showDone(true, null);
@@ -143,51 +108,6 @@ jobs:
               super.onCreate(b);
               getWindow().setStatusBarColor(0xFFEDEDED);
               getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-              buildShell();
-              registerReceiver(rx, new IntentFilter(Result.ACTION));
-              handle(getIntent());
-            }
-
-            protected void onNewIntent(Intent i) {
-              super.onNewIntent(i);
-              setIntent(i);
-              handle(i);
-            }
-
-            protected void onDestroy() {
-              cancelled = true;
-              try { unregisterReceiver(rx); } catch (Exception ignored) {}
-              super.onDestroy();
-            }
-
-            private int dp(int v) {
-              return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
-            }
-
-            private Button btn(String t) {
-              GradientDrawable n = new GradientDrawable();
-              n.setColor(0xFFEAEAEA);
-              n.setCornerRadius(dp(4));
-              n.setStroke(dp(1), 0xFFD2D2D2);
-              GradientDrawable p = new GradientDrawable();
-              p.setColor(0xFFDADADA);
-              p.setCornerRadius(dp(4));
-              p.setStroke(dp(1), 0xFFC0C0C0);
-              StateListDrawable s = new StateListDrawable();
-              s.addState(new int[]{android.R.attr.state_pressed}, p);
-              s.addState(new int[]{}, n);
-              Button b = new Button(this);
-              b.setText(t);
-              b.setAllCaps(true);
-              b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-              b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-              b.setTextColor(0xFF0B57D0);
-              b.setBackground(s);
-              b.setStateListAnimator(null);
-              return b;
-            }
-
-            private void buildShell() {
               LinearLayout root = new LinearLayout(this);
               root.setOrientation(LinearLayout.VERTICAL);
               root.setBackgroundColor(0xFFFFFFFF);
@@ -216,15 +136,76 @@ jobs:
               footer.setPadding(dp(12), dp(10), dp(12), dp(10));
               root.addView(footer, new LinearLayout.LayoutParams(-1, dp(64)));
               setContentView(root);
+              registerReceiver(rx, new IntentFilter(Result.ACT));
+              handle(getIntent());
             }
 
-            private View glyph(final boolean check) {
+            protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handle(i); }
+            protected void onDestroy() { cancelled = true; try { unregisterReceiver(rx); } catch (Exception ignored) {} super.onDestroy(); }
+            int dp(int v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
+
+            Button btn(String t) {
+              GradientDrawable n = new GradientDrawable();
+              n.setColor(0xFFEAEAEA); n.setCornerRadius(dp(4)); n.setStroke(dp(1), 0xFFD2D2D2);
+              GradientDrawable p = new GradientDrawable();
+              p.setColor(0xFFDADADA); p.setCornerRadius(dp(4)); p.setStroke(dp(1), 0xFFC0C0C0);
+              StateListDrawable s = new StateListDrawable();
+              s.addState(new int[]{android.R.attr.state_pressed}, p);
+              s.addState(new int[]{}, n);
+              Button b = new Button(this);
+              b.setText(t); b.setAllCaps(true); b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+              b.setTypeface(Typeface.DEFAULT, Typeface.BOLD); b.setTextColor(0xFF0B57D0);
+              b.setBackground(s); b.setStateListAnimator(null);
+              return b;
+            }
+
+            View glyph(final boolean check) {
               return new View(this) {
-                private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
                 protected void onDraw(Canvas c) {
                   float cx = getWidth() / 2f, cy = getHeight() / 2f;
                   p.setColor(0xFFBDBDBD);
                   if (check) {
-                    p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(dp(8));
-                    p.setStrokeCap(Paint.Cap.SQUARE);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(8)); p.setStrokeCap(Paint.Cap.SQUARE);
+                    Path pt = new Path();
+                    pt.moveTo(cx - dp(28), cy + dp(2)); pt.lineTo(cx - dp(8), cy + dp(22)); pt.lineTo(cx + dp(30), cy - dp(20));
+                    c.drawPath(pt, p);
+                  } else {
+                    p.setStyle(Paint.Style.FILL);
+                    c.drawRect(cx - dp(8), dp(4), cx + dp(8), dp(36), p);
+                    Path pt = new Path();
+                    pt.moveTo(cx - dp(26), dp(34)); pt.lineTo(cx + dp(26), dp(34)); pt.lineTo(cx, dp(62)); pt.close();
+                    c.drawPath(pt, p);
+                    c.drawRect(cx - dp(26), dp(68), cx + dp(26), dp(74), p);
+                  }
+                }
+              };
+            }
+
+            LinearLayout box(int topDp) {
+              body.removeAllViews();
+              LinearLayout b = new LinearLayout(this);
+              b.setOrientation(LinearLayout.VERTICAL);
+              b.setGravity(Gravity.CENTER_HORIZONTAL);
+              b.setPadding(dp(24), dp(topDp), dp(24), dp(24));
+              body.addView(b, new FrameLayout.LayoutParams(-1, -1));
+              return b;
+            }
+
+            void putMsg(LinearLayout b, String s) {
+              TextView tv = new TextView(this);
+              tv.setText(s); tv.setGravity(Gravity.CENTER_HORIZONTAL);
+              tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16); tv.setTextColor(0xFF212121);
+              LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+              lp.topMargin = dp(12);
+              b.addView(tv, lp);
+            }
+
+            void showWaiting() {
+              hIcon.setImageResource(android.R.drawable.stat_sys_download);
+              hIcon.setColorFilter(0xFF1976D2);
+              hTitle.setText("Неизвестное приложение");
+              LinearLayout b = box(140);
+              b.addView(glyph(false), new LinearLayout.LayoutParams(dp(80), dp(80)));
+              LinearLayout segs = new LinearLayout(this);
+              LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(230), dp(6));
