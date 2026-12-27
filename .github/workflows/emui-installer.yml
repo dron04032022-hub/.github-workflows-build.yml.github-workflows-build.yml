@@ -228,6 +228,6 @@ jobs:
               return box;
             }
 
-            private TextView addText(LinearLayout box, String s) {
+            private void addLabel(LinearLayout box, String s) {
               TextView tv = new TextView(this);
               tv.setText(s);
