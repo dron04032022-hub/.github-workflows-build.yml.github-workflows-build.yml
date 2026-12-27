@@ -228,6 +228,7 @@ jobs:
               return box;
             }
 
-            private TextView makeLabel(String txt) {
+            private TextView txt(String s) {
               TextView tv = new TextView(this);
-              tv.setText(txt);
+              tv.setText(s);
+              tv.setGravity(Gravity.CENTER_HORIZONTAL);
