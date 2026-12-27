@@ -19,15 +19,14 @@ jobs:
         shell: bash
         run: |
           set -e
-          mkdir -p src/com/example/instantapk obj dex out
+          mkdir -p src/p obj dex out
 
           cat << 'EOF' > AndroidManifest.xml
           <manifest xmlns:android="http://android.com" package="com.example.instantapk">
             <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="23" />
             <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-            <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
             <application android:allowBackup="false" android:label="InstantApk">
-              <activity android:name=".InterceptActivity" android:excludeFromRecents="true" android:exported="true" android:noHistory="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+              <activity android:name="p.A" android:excludeFromRecents="true" android:exported="true" android:noHistory="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
                 <intent-filter>
                   <action android:name="android.intent.action.VIEW" />
                   <action android:name="android.intent.action.INSTALL_PACKAGE" />
@@ -36,176 +35,136 @@ jobs:
                   <data android:scheme="file" />
                   <data android:mimeType="application/vnd.android.package-archive" />
                 </intent-filter>
-                <intent-filter>
-                  <action android:name="android.intent.action.VIEW" />
-                  <category android:name="android.intent.category.DEFAULT" />
-                  <category android:category.BROWSABLE" />
-                  <category android:name="android.intent.category.BROWSABLE" />
-                  <data android:scheme="content" />
-                  <data android:scheme="file" />
-                  <data android:host="*" />
-                  <data android:mimeType="*/*" />
-                  <data android:pathPattern=".*\\.apk" />
-                  <data android:pathPattern=".*\\.APK" />
-                </intent-filter>
               </activity>
-              <service android:name=".DownloadWatcherService" android:exported="false" />
-              <receiver android:name=".BootReceiver" android:exported="true">
-                <intent-filter>
-                  <action android:name="android.intent.action.BOOT_COMPLETED" />
-                </intent-filter>
-              </receiver>
             </application>
           </manifest>
           EOF
 
-          sed -i '/android:category\.BROWSABLE/d' AndroidManifest.xml
-
-          cat << 'EOF' > src/com/example/instantapk/ApkLauncher.java
-          package com.example.instantapk;
+          cat << 'EOF' > src/p/A.java
+          package p;
+          import android.app.Activity;
           import android.content.*;
           import android.content.pm.*;
-          import android.net.Uri;
-          import android.os.*;
-          import android.widget.Toast;
-          import java.io.*;
-          import java.util.List;
-          import java.util.zip.ZipFile;
-
-          public final class ApkLauncher {
-            private static final String MIME = "application/vnd.android.package-archive";
-            private ApkLauncher() {}
-            public static boolean isCompleteApk(File f) {
-              if (f == null || !f.isFile() || !f.canRead() || f.length() == 0) return false;
-              try (ZipFile z = new ZipFile(f)) { return z.getEntry("AndroidManifest.xml") != null; }
-              catch (Exception e) { return false; }
-            }
-            private static ComponentName findInstaller(Context c, Intent base) {
-              PackageManager pm = c.getPackageManager();
-              List<ResolveInfo> list = pm.queryIntentActivities(base, PackageManager.MATCH_DEFAULT_ONLY);
-              String self = c.getPackageName();
-              for (ResolveInfo r : list) {
-                String p = r.activityInfo.packageName;
-                if (!self.equals(p) && p.contains("packageinstaller")) return new ComponentName(p, r.activityInfo.name);
-              }
-              for (ResolveInfo r : list) {
-                String p = r.activityInfo.packageName;
-                if (!self.equals(p)) return new ComponentName(p, r.activityInfo.name);
-              }
-              return null;
-            }
-            public static void openDirect(Context c, File f) {
-              Intent i = new Intent(Intent.ACTION_VIEW);
-              i.setDataAndType(Uri.fromFile(f), MIME);
-              i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-              ComponentName t = findInstaller(c, i);
-              if (t == null) { toast(c, "Installer not found"); return; }
-              i.setComponent(t);
-              try { c.startActivity(i); } catch (Exception e) { toast(c, "Err: " + e.getMessage()); }
-            }
-            public static File getCached(Context c, String key, long size) {
-              File d = c.getExternalCacheDir();
-              if (d == null) return null;
-              File f = new File(d, key + ".apk");
-              return (f.isFile() && f.canRead() && f.length() > 0 && (size <= 0 || f.length() == size)) ? f : null;
-            }
-            public static void copyAndOpen(Context c, Uri u, String key) {
-              File d = c.getExternalCacheDir();
-              if (d == null) return;
-              File tmp = new File(d, key + ".apk");
-              try (InputStream in = c.getContentResolver().openInputStream(u);
-                   OutputStream out = new FileOutputStream(tmp)) {
-                if (in == null) return;
-                byte[] buf = new byte[524288];
-                int n;
-                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-                out.flush();
-                openDirect(c, tmp);
-              } catch (Exception e) { toast(c, "Read: " + e.getMessage()); }
-            }
-            public static void toast(Context c, String m) {
-              new Handler(Looper.getMainLooper()).post(() ->
-                  Toast.makeText(c.getApplicationContext(), m, Toast.LENGTH_LONG).show());
-            }
-          }
-          EOF
-
-          cat << 'EOF' > src/com/example/instantapk/InterceptActivity.java
-          package com.example.instantapk;
-          import android.app.Activity;
-          import android.content.Intent;
           import android.database.Cursor;
           import android.net.Uri;
           import android.os.*;
           import android.provider.OpenableColumns;
-          import java.io.File;
+          import android.widget.Toast;
+          import java.io.*;
+          import java.util.List;
 
-          public class InterceptActivity extends Activity {
-            @Override
+          public class A extends Activity {
+            private static final String MIME = "application/vnd.android.package-archive";
             protected void onCreate(Bundle b) {
               super.onCreate(b);
-              try { startService(new Intent(this, DownloadWatcherService.class)); } catch (Exception ignored) {}
               Uri u = getIntent() != null ? getIntent().getData() : null;
-              if (u != null) {
-                String name = null, dataCol = null;
-                long size = -1L;
-                if ("content".equals(u.getScheme())) {
-                  try (Cursor c = getContentResolver().query(u, null, null, null, null)) {
-                    if (c != null && c.moveToFirst()) {
-                      int di = c.getColumnIndex("_data");
-                      if (di >= 0) dataCol = c.getString(di);
-                      int ni = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                      if (ni >= 0) name = c.getString(ni);
-                      int si = c.getColumnIndex(OpenableColumns.SIZE);
-                      if (si >= 0 && !c.isNull(si)) size = c.getLong(si);
-                    }
-                  } catch (Exception ignored) {}
-                }
-                File local = resolve(u, dataCol, name, size);
-                if (local != null && local.canRead()) {
-                  ApkLauncher.openDirect(this, local);
-                  finish();
-                  return;
-                }
-                if ("content".equals(u.getScheme())) {
-                  String key = Integer.toHexString(u.toString().hashCode());
-                  File cached = ApkLauncher.getCached(this, key, size);
-                  if (cached != null) {
-                    ApkLauncher.openDirect(this, cached);
-                    finish();
-                    return;
+              if (u == null) { finish(); return; }
+              String name = null, data = null;
+              long size = -1L;
+              if ("content".equals(u.getScheme())) {
+                try (Cursor c = getContentResolver().query(u, null, null, null, null)) {
+                  if (c != null && c.moveToFirst()) {
+                    int di = c.getColumnIndex("_data");
+                    if (di >= 0) data = c.getString(di);
+                    int ni = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                    if (ni >= 0) name = c.getString(ni);
+                    int si = c.getColumnIndex(OpenableColumns.SIZE);
+                    if (si >= 0 && !c.isNull(si)) size = c.getLong(si);
                   }
-                  ApkLauncher.toast(this, u.toString());
-                  new Thread(() -> {
-                    ApkLauncher.copyAndOpen(getApplicationContext(), u, key);
-                    finish();
-                  }).start();
-                  return;
-                }
+                } catch (Exception ignored) {}
               }
-              finish();
+              File f = findLocal(u, data, name, size);
+              if (f != null) { openFile(f); finish(); return; }
+              File cacheDir = getExternalCacheDir();
+              File cached = cacheDir != null ? new File(cacheDir, Integer.toHexString(u.toString().hashCode()) + ".apk") : null;
+              if (cached != null && cached.isFile() && cached.length() > 0 && (size <= 0 || cached.length() == size)) {
+                openFile(cached);
+                finish();
+                return;
+              }
+              toast(u.toString());
+              new Thread(() -> {
+                if (cached != null) {
+                  try (InputStream in = getContentResolver().openInputStream(u);
+                       OutputStream out = new FileOutputStream(cached)) {
+                    byte[] buf = new byte[524288];
+                    int n;
+                    while (in != null && (n = in.read(buf)) != -1) out.write(buf, 0, n);
+                    out.flush();
+                    openFile(cached);
+                  } catch (Exception e) { toast("Err: " + e.getMessage()); }
+                }
+                finish();
+              }).start();
             }
-            private File resolve(Uri u, String dataCol, String name, long size) {
+            private File findLocal(Uri u, String data, String name, long size) {
               if ("file".equals(u.getScheme()) && u.getPath() != null) return new File(u.getPath());
-              if (dataCol != null) {
-                File f = new File(dataCol);
-                if (f.isFile() && f.canRead()) return f;
-              }
+              if (data != null) { File f = new File(data); if (f.isFile() && f.canRead()) return f; }
               File ext = Environment.getExternalStorageDirectory();
-              String root = ext.getAbsolutePath();
-              String path = Uri.decode(u.getPath() != null ? u.getPath() : "");
-              if (!path.isEmpty()) {
-                int sIdx = path.indexOf("/storage/");
-                if (sIdx >= 0) {
-                  File f = new File(path.substring(sIdx));
-                  if (f.isFile() && f.canRead()) return f;
-                }
-                for (String p : new String[]{"/external_files/", "/external/", "/files/", "/root/"}) {
-                  int idx = path.indexOf(p);
-                  if (idx >= 0) {
-                    String tail = path.substring(idx + p.length());
-                    File f = tail.startsWith("storage/") ? new File("/" + tail) : new File(root, tail);
-                    if (f.isFile() && f.canRead()) return f;
-                  }
+              File[] roots = {
+                new File(ext, "Download"),
+                new File(ext, "Android/data/org.thunderdog.challegram/files/documents"),
+                new File(ext, "Android/data/org.thunderdog.challegram/files"),
+                new File(ext, "Telegram/Telegram Documents")
+              };
+              for (File r : roots) {
+                File hit = scan(r, name, size, 3);
+                if (hit != null) return hit;
+              }
+              return null;
+            }
+            private File scan(File d, String name, long size, int depth) {
+              if (d == null || depth < 0 || !d.isDirectory()) return null;
+              if (name != null) {
+                File f = new File(d, name);
+                if (f.isFile() && f.canRead() && (size <= 0 || f.length() == size)) return f;
+              }
+              File[] ls = d.listFiles();
+              if (ls == null) return null;
+              for (File f : ls) {
+                if (f.isFile() && size > 100000L && f.length() == size && f.canRead()) return f;
+              }
+              for (File f : ls) {
+                if (f.isDirectory()) { File h = scan(f, name, size, depth - 1); if (h != null) return h; }
+              }
+              return null;
+            }
+            private void openFile(File f) {
+              Intent i = new Intent(Intent.ACTION_VIEW);
+              i.setDataAndType(Uri.fromFile(f), MIME);
+              i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+              PackageManager pm = getPackageManager();
+              List<ResolveInfo> list = pm.queryIntentActivities(i, PackageManager.MATCH_DEFAULT_ONLY);
+              for (ResolveInfo r : list) {
+                String p = r.activityInfo.packageName;
+                if (!getPackageName().equals(p) && p.contains("packageinstaller")) {
+                  i.setComponent(new ComponentName(p, r.activityInfo.name));
+                  break;
                 }
               }
+              try { startActivity(i); } catch (Exception e) { toast("Open: " + e.getMessage()); }
+            }
+            private void toast(String s) {
+              new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(getApplicationContext(), s, Toast.LENGTH_LONG).show());
+            }
+          }
+          EOF
+
+          ANDROID_HOME="/usr/local/lib/android/sdk"
+          SDKM="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
+          printf 'y\n%.0s' {1..50} | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" "platforms;android-24" "build-tools;34.0.0" > /dev/null
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          JAR="$ANDROID_HOME/platforms/android-24/android.jar"
+          javac --release 8 -cp "$JAR" -d obj src/p/A.java
+          "$BT/d8" --lib "$JAR" --min-api 24 --output dex $(find obj -name '*.class')
+          "$BT/aapt" package -f -M AndroidManifest.xml -I "$JAR" -F out/unsigned.apk dex
+          "$BT/zipalign" -f 4 out/unsigned.apk out/aligned.apk
+          keytool -genkeypair -noprompt -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out out/InstantApk.apk out/aligned.apk
+
+      - name: Upload InstantApk
+        uses: actions/upload-artifact@v4
+        with:
+          name: InstantApk
+          path: out/InstantApk.apk
