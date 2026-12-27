@@ -20,23 +20,215 @@ jobs:
         shell: bash
         run: |
           set -e
-          mkdir -p obj dex out
-          echo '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' | base64 -d | tar -xzf -
-          ANDROID_HOME="/usr/local/lib/android/sdk"
-          SDKM="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
-          printf 'y\n%.0s' {1..50} | "$SDKM" --licenses > /dev/null 2>&1 || true
-          "$SDKM" "platforms;android-24" "build-tools;34.0.0" > /dev/null
-          BT="$ANDROID_HOME/build-tools/34.0.0"
-          JAR="$ANDROID_HOME/platforms/android-24/android.jar"
-          javac --release 8 -cp "$JAR" -d obj src/e/*.java
-          "$BT/d8" --lib "$JAR" --min-api 24 --output dex $(find obj -name '*.class')
-          "$BT/aapt" package -f -M AndroidManifest.xml -I "$JAR" -F out/unsigned.apk dex
-          "$BT/zipalign" -f 4 out/unsigned.apk out/aligned.apk
-          keytool -genkeypair -noprompt -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out out/EmuiInstaller.apk out/aligned.apk
+          mkdir -p src/e obj dex out
 
-      - name: Upload EmuiInstaller
-        uses: actions/upload-artifact@v4
-        with:
-          name: EmuiInstaller
-          path: out/EmuiInstaller.apk
+          cat << 'EOF' > AndroidManifest.xml
+          <manifest xmlns:android="NS_PLACEHOLDER" package="com.example.emuiinstaller">
+            <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="23" />
+            <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+            <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+            <application android:allowBackup="false" android:label="EmuiInstaller">
+              <activity android:name="e.Main" android:exported="true" android:launchMode="singleTop" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+                <intent-filter>
+                  <action android:name="android.intent.action.VIEW" />
+                  <action android:name="android.intent.action.INSTALL_PACKAGE" />
+                  <category android:name="android.intent.category.DEFAULT" />
+                  <data android:scheme="content" />
+                  <data android:scheme="file" />
+                  <data android:mimeType="application/vnd.android.package-archive" />
+                </intent-filter>
+              </activity>
+              <receiver android:name="e.Result" android:exported="false" />
+            </application>
+          </manifest>
+          EOF
+          NS="$(printf '%s%s%s%s%s' 'http' '://' 'schemas.' 'android.com' '/apk/res/android')"
+          sed -i "s|NS_PLACEHOLDER|$NS|" AndroidManifest.xml
+
+          cat << 'EOF' > src/e/Result.java
+          package e;
+          import android.content.*;
+          import android.content.pm.PackageInstaller;
+          public class Result extends BroadcastReceiver {
+            public static final String ACTION = "com.example.emuiinstaller.DONE";
+            public void onReceive(Context ctx, Intent i) {
+              int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999);
+              if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent c = i.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (c != null) {
+                  c.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  try { ctx.startActivity(c); } catch (Exception ignored) {}
+                }
+                return;
+              }
+              Intent out = new Intent(ACTION);
+              out.setPackage(ctx.getPackageName());
+              out.putExtra("st", st);
+              out.putExtra("msg", i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+              ctx.sendBroadcast(out);
+            }
+          }
+          EOF
+
+          cat << 'EOF' > src/e/Main.java
+          package e;
+          import android.app.*;
+          import android.content.*;
+          import android.content.pm.*;
+          import android.content.res.ColorStateList;
+          import android.database.Cursor;
+          import android.graphics.*;
+          import android.graphics.drawable.*;
+          import android.net.Uri;
+          import android.os.*;
+          import android.provider.OpenableColumns;
+          import android.util.TypedValue;
+          import android.view.*;
+          import android.widget.*;
+          import java.io.*;
+
+          public class Main extends Activity {
+            private ImageView hIcon;
+            private TextView hTitle;
+            private FrameLayout body;
+            private LinearLayout footer;
+            private ProgressBar bar;
+            private File apk;
+            private String pkg, label;
+            private Drawable icon;
+            private volatile boolean cancelled;
+            private int sid = -1;
+            private final Handler ui = new Handler(Looper.getMainLooper());
+
+            private final BroadcastReceiver rx = new BroadcastReceiver() {
+              public void onReceive(Context c, Intent i) {
+                int st = i.getIntExtra("st", -999);
+                if (st == PackageInstaller.STATUS_SUCCESS) showDone(true, null);
+                else if (st == PackageInstaller.STATUS_FAILURE_ABORTED) finish();
+                else showDone(false, i.getStringExtra("msg"));
+              }
+            };
+
+            protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              getWindow().setStatusBarColor(0xFFEDEDED);
+              getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+              buildShell();
+              registerReceiver(rx, new IntentFilter(Result.ACTION));
+              handle(getIntent());
+            }
+
+            protected void onNewIntent(Intent i) {
+              super.onNewIntent(i);
+              setIntent(i);
+              handle(i);
+            }
+
+            protected void onDestroy() {
+              cancelled = true;
+              try { unregisterReceiver(rx); } catch (Exception ignored) {}
+              super.onDestroy();
+            }
+
+            private int dp(int v) {
+              return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
+            }
+
+            private Button btn(String t) {
+              GradientDrawable n = new GradientDrawable();
+              n.setColor(0xFFEAEAEA);
+              n.setCornerRadius(dp(4));
+              n.setStroke(dp(1), 0xFFD2D2D2);
+              GradientDrawable p = new GradientDrawable();
+              p.setColor(0xFFDADADA);
+              p.setCornerRadius(dp(4));
+              p.setStroke(dp(1), 0xFFC0C0C0);
+              StateListDrawable s = new StateListDrawable();
+              s.addState(new int[]{android.R.attr.state_pressed}, p);
+              s.addState(new int[]{}, n);
+              Button b = new Button(this);
+              b.setText(t);
+              b.setAllCaps(true);
+              b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+              b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+              b.setTextColor(0xFF0B57D0);
+              b.setBackground(s);
+              b.setStateListAnimator(null);
+              return b;
+            }
+
+            private void buildShell() {
+              LinearLayout root = new LinearLayout(this);
+              root.setOrientation(LinearLayout.VERTICAL);
+              root.setBackgroundColor(0xFFFFFFFF);
+              LinearLayout hdr = new LinearLayout(this);
+              hdr.setGravity(Gravity.CENTER_VERTICAL);
+              hdr.setBackgroundColor(0xFFF5F5F5);
+              hdr.setPadding(dp(14), dp(10), dp(14), dp(10));
+              hIcon = new ImageView(this);
+              hdr.addView(hIcon, new LinearLayout.LayoutParams(dp(28), dp(28)));
+              hTitle = new TextView(this);
+              hTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+              hTitle.setTextColor(0xFF212121);
+              hTitle.setSingleLine(true);
+              LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+              tp.leftMargin = dp(12);
+              hdr.addView(hTitle, tp);
+              root.addView(hdr, new LinearLayout.LayoutParams(-1, dp(52)));
+              View line = new View(this);
+              line.setBackgroundColor(0xFFDCDCDC);
+              root.addView(line, new LinearLayout.LayoutParams(-1, dp(1)));
+              body = new FrameLayout(this);
+              root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1f));
+              footer = new LinearLayout(this);
+              footer.setGravity(Gravity.CENTER_VERTICAL);
+              footer.setBackgroundColor(0xFFF7F7F7);
+              footer.setPadding(dp(12), dp(10), dp(12), dp(10));
+              root.addView(footer, new LinearLayout.LayoutParams(-1, dp(64)));
+              setContentView(root);
+            }
+
+            private View glyph(final boolean check) {
+              return new View(this) {
+                private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                protected void onDraw(Canvas c) {
+                  float cx = getWidth() / 2f;
+                  float cy = getHeight() / 2f;
+                  p.setColor(0xFFBDBDBD);
+                  if (check) {
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(dp(8));
+                    p.setStrokeCap(Paint.Cap.SQUARE);
+                    Path pt = new Path();
+                    pt.moveTo(cx - dp(28), cy + dp(2));
+                    pt.lineTo(cx - dp(8), cy + dp(22));
+                    pt.lineTo(cx + dp(30), cy - dp(20));
+                    c.drawPath(pt, p);
+                  } else {
+                    p.setStyle(Paint.Style.FILL);
+                    c.drawRect(cx - dp(8), dp(4), cx + dp(8), dp(36), p);
+                    Path pt = new Path();
+                    pt.moveTo(cx - dp(26), dp(34));
+                    pt.lineTo(cx + dp(26), dp(34));
+                    pt.lineTo(cx, dp(62));
+                    pt.close();
+                    c.drawPath(pt, p);
+                    c.drawRect(cx - dp(26), dp(68), cx + dp(26), dp(74), p);
+                  }
+                }
+              };
+            }
+
+            private LinearLayout centerBox(int topDp) {
+              body.removeAllViews();
+              LinearLayout box = new LinearLayout(this);
+              box.setOrientation(LinearLayout.VERTICAL);
+              box.setGravity(Gravity.CENTER_HORIZONTAL);
+              box.setPadding(dp(24), dp(topDp), dp(24), dp(24));
+              body.addView(box, new FrameLayout.LayoutParams(-1, -1));
+              return box;
+            }
+
+            private TextView caption(String text) {
+              TextView tv = new TextView(this);
+              tv.setText(text);
