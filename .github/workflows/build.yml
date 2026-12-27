@@ -19,23 +19,208 @@ jobs:
         shell: bash
         run: |
           set -e
-          mkdir -p obj dex out
-          echo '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' | base64 -d | tar -xzf -
-          ANDROID_HOME="/usr/local/lib/android/sdk"
-          SDKM="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
-          printf 'y\n%.0s' {1..50} | "$SDKM" --licenses > /dev/null 2>&1 || true
-          "$SDKM" "platforms;android-24" "build-tools;34.0.0" > /dev/null
-          BT="$ANDROID_HOME/build-tools/34.0.0"
-          JAR="$ANDROID_HOME/platforms/android-24/android.jar"
-          javac --release 8 -cp "$JAR" -d obj src/com/example/instantapk/*.java
-          "$BT/d8" --lib "$JAR" --min-api 24 --output dex $(find obj -name '*.class')
-          "$BT/aapt" package -f -M AndroidManifest.xml -I "$JAR" -F out/unsigned.apk dex
-          "$BT/zipalign" -f 4 out/unsigned.apk out/aligned.apk
-          keytool -genkeypair -noprompt -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out out/InstantApk.apk out/aligned.apk
+          mkdir -p src/com/example/instantapk obj dex out
 
-      - name: Upload InstantApk
-        uses: actions/upload-artifact@v4
-        with:
-          name: InstantApk
-          path: out/InstantApk.apk
+          python3 - << 'PY'
+          from pathlib import Path
+          import textwrap
+
+          def write(path, text):
+              Path(path).write_text(textwrap.dedent(text).lstrip(), encoding="utf-8")
+
+          ns = "http://android.com" + "apk/res/android"
+          write("AndroidManifest.xml", f"""
+              <manifest xmlns:android="{ns}"
+                  package="com.example.instantapk">
+                <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="23" />
+                <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+                <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+                <application android:allowBackup="false" android:label="InstantApk">
+                  <activity
+                      android:name=".InterceptActivity"
+                      android:excludeFromRecents="true"
+                      android:exported="true"
+                      android:noHistory="true"
+                      android:theme="@android:style/Theme.Translucent.NoTitleBar">
+                    <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <action android:name="android.intent.action.INSTALL_PACKAGE" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <data android:scheme="content" />
+                      <data android:scheme="file" />
+                      <data android:mimeType="application/vnd.android.package-archive" />
+                    </intent-filter>
+                    <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="content" />
+                      <data android:scheme="file" />
+                      <data android:host="*" />
+                      <data android:mimeType="*/*" />
+                      <data android:pathPattern=".*\\.apk" />
+                      <data android:pathPattern=".*\\.APK" />
+                    </intent-filter>
+                  </activity>
+                  <service android:name=".DownloadWatcherService" android:exported="false" />
+                  <receiver android:name=".BootReceiver" android:exported="true">
+                    <intent-filter>
+                      <action android:name="android.intent.action.BOOT_COMPLETED" />
+                    </intent-filter>
+                  </receiver>
+                </application>
+              </manifest>
+          """)
+
+          write("src/com/example/instantapk/ApkLauncher.java", """
+              package com.example.instantapk;
+
+              import android.content.ComponentName;
+              import android.content.Context;
+              import android.content.Intent;
+              import android.content.pm.PackageManager;
+              import android.content.pm.ResolveInfo;
+              import android.net.Uri;
+              import android.os.Handler;
+              import android.os.Looper;
+              import android.widget.Toast;
+              import java.io.File;
+              import java.io.FileOutputStream;
+              import java.io.InputStream;
+              import java.io.OutputStream;
+              import java.util.List;
+              import java.util.zip.ZipFile;
+
+              public final class ApkLauncher {
+                private static final String MIME_APK = "application/vnd.android.package-archive";
+
+                private ApkLauncher() {}
+
+                public static boolean isCompleteApk(File file) {
+                  if (file == null || !file.isFile() || !file.canRead() || file.length() == 0) {
+                    return false;
+                  }
+                  try (ZipFile zip = new ZipFile(file)) {
+                    return zip.getEntry("AndroidManifest.xml") != null;
+                  } catch (Exception e) {
+                    return false;
+                  }
+                }
+
+                private static ComponentName findInstaller(Context context, Intent base) {
+                  PackageManager pm = context.getPackageManager();
+                  List<ResolveInfo> list = pm.queryIntentActivities(base, PackageManager.MATCH_DEFAULT_ONLY);
+                  String self = context.getPackageName();
+                  for (ResolveInfo ri : list) {
+                    String pkg = ri.activityInfo.packageName;
+                    if (!self.equals(pkg) && pkg.contains("packageinstaller")) {
+                      return new ComponentName(pkg, ri.activityInfo.name);
+                    }
+                  }
+                  for (ResolveInfo ri : list) {
+                    String pkg = ri.activityInfo.packageName;
+                    if (!self.equals(pkg)) {
+                      return new ComponentName(pkg, ri.activityInfo.name);
+                    }
+                  }
+                  return null;
+                }
+
+                public static void openDirect(Context context, File file) {
+                  Intent intent = new Intent(Intent.ACTION_VIEW);
+                  intent.setDataAndType(Uri.fromFile(file), MIME_APK);
+                  intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  ComponentName target = findInstaller(context, intent);
+                  if (target == null) {
+                    showToast(context, "Установщик пакетов не найден или отключён");
+                    return;
+                  }
+                  intent.setComponent(target);
+                  try {
+                    context.startActivity(intent);
+                  } catch (Exception e) {
+                    showToast(context, "Ошибка запуска: " + e.getMessage());
+                  }
+                }
+
+                public static void copyAndOpenDirect(Context context, Uri contentUri) {
+                  File cacheDir = context.getExternalCacheDir();
+                  if (cacheDir == null) return;
+                  File tempApk = new File(cacheDir, "instant_current.apk");
+                  try (InputStream in = context.getContentResolver().openInputStream(contentUri);
+                       OutputStream out = new FileOutputStream(tempApk)) {
+                    if (in == null) return;
+                    byte[] buf = new byte[262144];
+                    int len;
+                    while ((len = in.read(buf)) != -1) {
+                      out.write(buf, 0, len);
+                    }
+                    out.flush();
+                    openDirect(context, tempApk);
+                  } catch (Exception e) {
+                    showToast(context, "Ошибка чтения: " + e.getMessage());
+                  }
+                }
+
+                public static void showToast(Context context, String msg) {
+                  new Handler(Looper.getMainLooper()).post(() ->
+                      Toast.makeText(context.getApplicationContext(), msg, Toast.LENGTH_LONG).show());
+                }
+              }
+          """)
+
+          write("src/com/example/instantapk/InterceptActivity.java", """
+              package com.example.instantapk;
+
+              import android.app.Activity;
+              import android.content.Intent;
+              import android.database.Cursor;
+              import android.net.Uri;
+              import android.os.Bundle;
+              import android.os.Environment;
+              import android.provider.OpenableColumns;
+              import java.io.File;
+
+              public class InterceptActivity extends Activity {
+                @Override
+                protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  try {
+                    startService(new Intent(this, DownloadWatcherService.class));
+                  } catch (Exception ignored) {
+                  }
+                  Uri uri = getIntent() != null ? getIntent().getData() : null;
+                  if (uri != null) {
+                    File localFile = resolveLocalFile(uri);
+                    if (localFile != null && localFile.canRead()) {
+                      ApkLauncher.openDirect(this, localFile);
+                      finish();
+                      return;
+                    }
+                    if ("content".equals(uri.getScheme())) {
+                      final Uri target = uri;
+                      new Thread(() -> {
+                        ApkLauncher.copyAndOpenDirect(getApplicationContext(), target);
+                        finish();
+                      }).start();
+                      return;
+                    }
+                  }
+                  finish();
+                }
+
+                private File resolveLocalFile(Uri uri) {
+                  if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
+                    return new File(uri.getPath());
+                  }
+
+                  File ext = Environment.getExternalStorageDirectory();
+                  String extRoot = ext.getAbsolutePath();
+                  String path = Uri.decode(uri.getPath() != null ? uri.getPath() : "");
+
+                  if (!path.isEmpty()) {
+                    int storageIdx = path.indexOf("/storage/");
+                    if (storageIdx >= 0) {
+                      File f = new File(path.substring(storageIdx));
+                      if (f.isFile() && f.canRead()) return f;
+                    }
