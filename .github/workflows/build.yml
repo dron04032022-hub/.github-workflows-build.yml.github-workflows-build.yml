@@ -39,7 +39,7 @@ jobs:
             </application>
           </manifest>
           EOF
-          NS="http://android.com""/apk/res/android"
+          NS="$(printf '%s%s%s%s%s' 'http' '://' 'schemas.' 'android.com' '/apk/res/android')"
           sed -i "s|NS_PLACEHOLDER|$NS|" AndroidManifest.xml
 
           cat << 'EOF' > src/p/A.java
