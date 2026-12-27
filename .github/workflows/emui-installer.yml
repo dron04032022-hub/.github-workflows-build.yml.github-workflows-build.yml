@@ -49,8 +49,10 @@ jobs:
           package e;
           import android.content.*;
           import android.content.pm.PackageInstaller;
+
           public class Result extends BroadcastReceiver {
             public static final String ACTION = "com.example.emuiinstaller.DONE";
+            @Override
             public void onReceive(Context ctx, Intent i) {
               int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999);
               if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
@@ -101,6 +103,7 @@ jobs:
             private final Handler ui = new Handler(Looper.getMainLooper());
 
             private final BroadcastReceiver rx = new BroadcastReceiver() {
+              @Override
               public void onReceive(Context c, Intent i) {
                 int st = i.getIntExtra("st", -999);
                 if (st == PackageInstaller.STATUS_SUCCESS) showDone(true, null);
@@ -109,6 +112,7 @@ jobs:
               }
             };
 
+            @Override
             protected void onCreate(Bundle b) {
               super.onCreate(b);
               getWindow().setStatusBarColor(0xFFEDEDED);
@@ -118,12 +122,14 @@ jobs:
               handle(getIntent());
             }
 
+            @Override
             protected void onNewIntent(Intent i) {
               super.onNewIntent(i);
               setIntent(i);
               handle(i);
             }
 
+            @Override
             protected void onDestroy() {
               cancelled = true;
               try { unregisterReceiver(rx); } catch (Exception ignored) {}
@@ -191,6 +197,7 @@ jobs:
             private View glyph(final boolean check) {
               return new View(this) {
                 private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                @Override
                 protected void onDraw(Canvas c) {
                   float cx = getWidth() / 2f;
                   float cy = getHeight() / 2f;
@@ -229,6 +236,3 @@ jobs:
               return box;
             }
 
-            private TextView caption(String text) {
-              TextView tv = new TextView(this);
-              tv.setText(text);
