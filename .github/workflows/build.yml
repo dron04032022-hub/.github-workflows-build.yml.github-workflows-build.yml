@@ -15,15 +15,14 @@ jobs:
           distribution: temurin
           java-version: '11'
 
-      - name: Build and sign InstantApk.apk
+      - name: Build APK
+        shell: bash
         run: |
           set -euo pipefail
           mkdir -p src/com/example/instantapk obj dex out
 
-          python3 -c '
-          import pathlib
-          ns = "http://android.com" + "apk/res/android"
-          manifest = f"""<manifest xmlns:android="{ns}" package="com.example.instantapk">
+          cat << 'XML' > AndroidManifest.xml
+          <manifest xmlns:android="http://android.com" package="com.example.instantapk">
             <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="23" />
             <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
             <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -45,11 +44,9 @@ jobs:
               </receiver>
             </application>
           </manifest>
-          """
-          pathlib.Path("AndroidManifest.xml").write_text(manifest, encoding="utf-8")
-          '
+          XML
 
-          cat << 'EOF' > src/com/example/instantapk/ApkLauncher.java
+          cat << 'JAVA' > src/com/example/instantapk/ApkLauncher.java
           package com.example.instantapk;
           import android.content.Context;
           import android.content.Intent;
@@ -93,9 +90,9 @@ jobs:
               } catch (Exception ignored) {}
             }
           }
-          EOF
+          JAVA
 
-          cat << 'EOF' > src/com/example/instantapk/InterceptActivity.java
+          cat << 'JAVA' > src/com/example/instantapk/InterceptActivity.java
           package com.example.instantapk;
           import android.app.Activity;
           import android.content.Intent;
@@ -155,9 +152,9 @@ jobs:
               return null;
             }
           }
-          EOF
+          JAVA
 
-          cat << 'EOF' > src/com/example/instantapk/DownloadWatcherService.java
+          cat << 'JAVA' > src/com/example/instantapk/DownloadWatcherService.java
           package com.example.instantapk;
           import android.app.Notification;
           import android.app.Service;
@@ -208,18 +205,14 @@ jobs:
               o.startWatching();
               observers.add(o);
             }
-            @Override
-            public int onStartCommand(Intent i, int f, int id) {
-              return START_STICKY;
-            }
-            @Override
-            public void onDestroy() {
-              for (FileObserver o : observers) o.stopWatching();
-              observers.clear();
-              super.onDestroy();
-            }
-            @Override
-            public IBinder onBind(Intent i) {
-              return null;
-            }
+            @Override public int onStartCommand(Intent i, int f, int id) { return START_STICKY; }
+            @Override public void onDestroy() { for (FileObserver o : observers) o.stopWatching(); observers.clear(); super.onDestroy(); }
+            @Override public IBinder onBind(Intent i) { return null; }
           }
+          JAVA
+
+          cat << 'JAVA' > src/com/example/instantapk/BootReceiver.java
+          package com.example.instantapk;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
