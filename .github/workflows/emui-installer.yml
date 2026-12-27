@@ -228,7 +228,6 @@ jobs:
               return box;
             }
 
-            private TextView txt(String s) {
+            private TextView addText(LinearLayout box, String s) {
               TextView tv = new TextView(this);
               tv.setText(s);
-              tv.setGravity(Gravity.CENTER_HORIZONTAL);
