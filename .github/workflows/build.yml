@@ -22,7 +22,7 @@ jobs:
           mkdir -p src/p obj dex out
 
           cat << 'EOF' > AndroidManifest.xml
-          <manifest xmlns:android="http://android.com" package="com.example.instantapk">
+          <manifest xmlns:android="NS_PLACEHOLDER" package="com.example.instantapk">
             <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="23" />
             <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
             <application android:allowBackup="false" android:label="InstantApk">
@@ -39,6 +39,8 @@ jobs:
             </application>
           </manifest>
           EOF
+          NS="http://android.com""/apk/res/android"
+          sed -i "s|NS_PLACEHOLDER|$NS|" AndroidManifest.xml
 
           cat << 'EOF' > src/p/A.java
           package p;
