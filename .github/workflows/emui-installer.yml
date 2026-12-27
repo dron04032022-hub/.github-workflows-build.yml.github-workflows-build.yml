@@ -228,6 +228,6 @@ jobs:
               return box;
             }
 
-            private TextView labelView(String txt) {
+            private TextView makeLabel(String txt) {
               TextView tv = new TextView(this);
               tv.setText(txt);
